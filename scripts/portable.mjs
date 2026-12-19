@@ -10,7 +10,11 @@ for(const dir of ['maps','thumbs']){
     if(!name.startsWith('.'))files[dir+'/'+name]=encode(dir+'/'+name)
   }
 }
-const html=read('index.html')
+const main=read(read('index.html').match(/src="\.\/(assets\/index-[^"]+\.js)"/)[1])
+const worker=read('assets/'+main.match(/leo\.worker-[\w-]+\.js/)[0])
+const leo='<script type="application/octet-stream" id="leo-snapshot">'+readFileSync('dist/leo.bin').toString('base64')+'</script>'+
+  '<script type="text/plain" id="leo-worker">'+worker.replaceAll('</script','<\\/script')+'</script>'
+const html=read('index.html').replace('</body>',()=>leo+'</body>')
   .replace('</body>',()=>'<template id="licenses">'+read('NOTICE.txt').replaceAll('&','&amp;').replaceAll('<','&lt;')+'</template></body>')
   .replaceAll('./logo.svg',encode('logo.svg'))
   .replace(/<link rel="preload"[^>]*>/g,'')

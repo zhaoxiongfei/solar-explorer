@@ -1,14 +1,14 @@
 import {asset} from './assets.js'
 import {createElement,Focus,Orbit,Navigation,CircleQuestionMark,Maximize,Minimize,Plus,Minus,Scan,
   ChevronLeft,ChevronRight,ChevronsLeft,ChevronsRight,Pause,Play,ChevronDown,RotateCcw,X,ArrowUpRight,
-  Diameter,Sun,Rotate3D,MoveHorizontal} from 'lucide'
+  Diameter,Sun,Rotate3D,MoveHorizontal,Satellite} from 'lucide'
 import {bodies,byId} from './catalog.js'
 import {Ephemeris,AU,MIN,MAX} from './ephemeris.js'
 import {Space} from './space.js'
 
 const $=s=>document.querySelector(s)
 const icons={Focus,Orbit,Navigation,CircleQuestionMark,Maximize,Minimize,Plus,Minus,Scan,ChevronLeft,ChevronRight,
-  ChevronsLeft,ChevronsRight,Pause,Play,ChevronDown,RotateCcw,X,ArrowUpRight,Diameter,Sun,Rotate3D,MoveHorizontal}
+  ChevronsLeft,ChevronsRight,Pause,Play,ChevronDown,RotateCcw,X,ArrowUpRight,Diameter,Sun,Rotate3D,MoveHorizontal,Satellite}
 function renderIcons(){
   document.querySelectorAll('[data-icon]').forEach(el=>el.replaceWith(createElement(icons[el.dataset.icon])))
 }
@@ -34,7 +34,8 @@ function renderCard(b){
   card.innerHTML=`<div class="eyebrow">${b.order}<em></em>${b.kind}</div>
     <h1>${b.name}<small>${b.key}</small></h1><p>${b.intro}</p>
     <div class="stats">${stats.map(([ico,label,value])=>`<div><label><i data-icon="${ico}"></i>${label}</label><strong>${format(value)}</strong></div>`).join('')}</div>
-    <button id="details">天体详情<i data-icon="ArrowUpRight"></i></button>`
+    <button id="details">天体详情<i data-icon="ArrowUpRight"></i></button>
+    ${b.id===399?'<button id="leo-toggle" hidden><i data-icon="Satellite"></i><span></span></button>':''}`
   $('#details').onclick=()=>details(b)
   renderIcons()
 }
@@ -69,12 +70,15 @@ function details(b){
 $('#help').onclick=()=>show(`<h2>漫游指南</h2>
   <h3>观察与飞行</h3><p>拖动画面环绕观察，滚轮或双指捏合缩放。点击星球查看介绍，点击标签或底部天体切换目标。全景下可放大内行星区域。右侧取景框可恢复初始视角。</p>
   <p>自由漫游时，拖动改变朝向，滚轮或右侧加减键前进后退。W / S 前后，A / D 左右，Q / E 下降上升，按住 Shift 加速。飞行速度随与最近天体的距离调整。</p>
+  <h3>近地轨道</h3><p>地球特写会自动显示在役卫星。点卫星按钮可搜索编号、切换到其他类别或关闭图层。点光点查看信息，选择列表中的目标自动跟随，拖动可退出跟随。金色轨道显示一次绕行，绿色地面轨迹对应地表经过的位置。</p>
+  <p>数据由 <a href="https://api.satellitedata.dev/v1/gp-current" target="_blank" rel="noopener">satellitedata.dev</a> 汇总，状态和归属来自 <a href="https://celestrak.org/satcat/" target="_blank" rel="noopener">CelesTrak</a>。轨道以远地点不超过 2,000 km 筛选。卫星点为定位标记，位置采用 SGP4 估算，超出每组轨道历元前后 14 天或计算失败时隐藏。目标数按目录统计，包含地球背面和暂无有效位置的目标。</p>
+  <p>Orbital data from Space-Track.org, provided by USSPACECOM (18th Space Defense Squadron).</p>
   <h3>控制时间</h3><p>默认与设备时钟同步，显示世界协调时 UTC。点击时间指定日期，空格暂停或继续。点击倍率可加速或倒放，按回转箭头恢复实时。方向键可切换天体。</p>
   <h3>真实比例与数据来源</h3>
   <p>所有天体的尺寸和位置共用千米尺度。1 AU 为 149,597,870.7 千米。发光点、文字标记和导航缩略图仅用于辨识。靠近天体时会隐去远处标签与局部轨道线。</p>
   <p>位置和速度来自 <a href="https://ssd.jpl.nasa.gov/planets/eph_export.html" target="_blank" rel="noopener">NASA/JPL DE440s</a>，使用日心几何位置，未作光行时修正。火星和四颗巨行星采用各行星系统的质心。轨道线采样当前时刻前后各半个公转周期，月球轨迹以地球为中心。</p>
   <p>尺寸参考 <a href="https://ssd.jpl.nasa.gov/planets/phys_par.html" target="_blank" rel="noopener">JPL 物理参数</a>。转轴和本初子午线使用 <a href="https://github.com/cosinekitty/astronomy" target="_blank" rel="noopener">Astronomy Engine</a> 的 IAU 模型。太阳和巨行星使用参考自转，不模拟不同纬度的风速。</p>
-  <p>表面和银河纹理由 <a href="https://www.solarsystemscope.com/textures/" target="_blank" rel="noopener">Solar System Scope</a> 提供，按 <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a> 使用，缩放并调整了着色。云层、风暴、星空和光晕为视觉示意，并非实时摄影。仅展示太阳、八大行星及月球。</p>`)
+  <p>表面和银河纹理由 <a href="https://www.solarsystemscope.com/textures/" target="_blank" rel="noopener">Solar System Scope</a> 提供，按 <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a> 使用，缩放并调整了着色。云层、风暴、星空和光晕为视觉示意，并非实时摄影。</p>`)
 $('#close').onclick=()=>dialog.close()
 dialog.onclick=e=>{const r=dialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dialog.close()}
 dialog.onclose=()=>{$('article').innerHTML=''}
@@ -185,13 +189,15 @@ $('#date').onclick=()=>{
     <button>应用时间</button></form>`)
   $('form').onsubmit=e=>{
     e.preventDefault()
-    Object.assign(clock,{ms:Date.parse($('input').value+'Z'),live:false,rate:1,paused:true})
+    const ms=Date.parse(e.currentTarget.querySelector('input[type=datetime-local]').value+'Z')
+    if(!Number.isFinite(ms))return
+    Object.assign(clock,{ms,live:false,rate:1,paused:true})
     sync()
     dialog.close()
   }
 }
 window.addEventListener('keydown',e=>{
-  if(!scene||dialog.open||e.metaKey||e.ctrlKey||e.altKey)return
+  if(e.target.matches("input,select")||!scene||dialog.open||e.metaKey||e.ctrlKey||e.altKey)return
   if(e.key==='Escape')rates(false)
   if(e.code==='Space' && !e.repeat){e.preventDefault();$('#pause').click()}
   if(e.key==='ArrowRight')step(1)
@@ -231,6 +237,10 @@ try{
   const res=await fetch(asset('de440s.bin'))
   if(!res.ok)throw Error('未能加载星历数据')
   scene=new Space($('#space'),new Ephemeris(await res.arrayBuffer()),select)
+  scene.leo.onSnapshot=ms=>{
+    Object.assign(clock,{ms,live:false,rate:1,paused:true})
+    sync()
+  }
   panel()
   sync()
   frame(performance.now())

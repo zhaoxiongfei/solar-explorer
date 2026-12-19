@@ -218,3 +218,57 @@ form button:hover{background:#ffe6b4;color:black}
   .stats>div:first-child strong{font-size:clamp(13px,3.6vw,18px)}
   .stats>div:first-child strong small{margin-left:2px}
 }
+
+/* Near-Earth objects */
+#leo-toggle{pointer-events:auto;color:#b8e3f9;border:1px solid #89ccf65c;border-radius:24px;background:#5795bb14;height:43px;padding:0 15px;margin-left:10px;vertical-align:top;font-size:13px;gap:7px;font-variant-numeric:tabular-nums}
+#leo-toggle:hover{background:#5795bb34}
+#leo-toggle svg{width:16px}
+#leo-panel{position:fixed;left:5vw;top:43%;transform:translateY(-50%);width:clamp(310px,28vw,405px);max-height:62dvh;overflow:auto;padding:20px 22px;border-radius:20px;border:1px solid var(--line);background:#0a0f19df;backdrop-filter:blur(22px);font-size:13px;scrollbar-width:thin}
+.leo-header,#leo-count,#leo-results button,#leo-fields div,#leo-actions,.leo-filters{display:flex;align-items:center;gap:9px}
+.leo-header strong{margin-right:auto;font-size:20px;letter-spacing:.08em;font-weight:550}
+#leo-power{color:#acb8cc;font-size:12px}
+#leo-close{font:24px Arial;width:26px}
+#leo-time,#leo-kind{color:#9facc0;font-size:12px;margin:5px 0 14px}
+#leo-search,.leo-filters select{background:#080d15;border:1px solid var(--line);border-radius:10px;color:#e3e9f4;padding:9px;font-size:12px}
+.leo-filters{gap:5px;margin-top:8px}
+.leo-filters select{flex:1 1 0;min-width:0;padding:7px 4px}
+.leo-filters select:first-child{flex:1.5}
+#leo-count{color:#a7b5c9;font-size:12px;padding:7px 0}
+#leo-count span{margin-right:auto}
+#leo-count button{font-size:21px;width:22px}
+#leo-results{max-height:29dvh;overflow:auto;scrollbar-width:thin;scrollbar-color:#48505e transparent;color:#b1b9c7}
+#leo-results button{width:100%;border-top:1px solid #ffffff10;padding:10px 5px;justify-content:flex-start;color:#e5edf7}
+#leo-results button:hover{background:#e3eaff0d;color:var(--gold)}
+#leo-results i{display:block;width:6px;height:6px;border-radius:50%;flex:none}
+#leo-results span{overflow:hidden;text-overflow:ellipsis}
+#leo-results small{margin-left:auto;font:11px Menlo,monospace;color:#9facbf}
+#leo-back{color:var(--gold)}
+#leo-content h3{font-size:21px;margin:10px 0 0;font-weight:550;overflow-wrap:anywhere}
+#leo-actions button{border-radius:20px;border:1px solid var(--line);padding:6px 13px}
+#leo-actions button[aria-pressed=true]{border-color:#f3ce9480;background:#f3ce941a;color:var(--gold)}
+#leo-live{font-size:12px;padding:14px 0 10px;color:#a4e2fd;font-variant-numeric:tabular-nums}
+#leo-fields{margin:0}
+#leo-fields div{justify-content:space-between;border-top:1px solid #ffffff12;padding:7px 0}
+#leo-tag{position:fixed;top:0;left:0;z-index:1;color:#ffda95;text-shadow:0 1px 4px black;font-size:12px}
+#leo-tag:before{content:'';position:absolute;width:10px;height:10px;border-radius:50%;border:2px solid #ffe2a4;box-shadow:0 0 10px #ffbd54,inset 0 0 6px #ffbd54}
+#leo-tag span{position:absolute;left:13px;padding:4px 9px;background:#070910bf;border:1px solid #f3ce9460;border-radius:7px}
+#leo-tag.no-label span{display:none}
+@media(max-width:1150px),(max-height:820px){
+  #leo-toggle{padding:0 10px;font-size:12px;height:38px;margin-left:4px}
+  #card:has(#leo-toggle) #details{padding:0 12px;gap:7px}
+  #leo-panel{left:3vw;padding:15px;max-height:61dvh}
+}
+@media(max-height:690px){#leo-toggle{height:33px}}
+@media(max-width:760px) and (orientation:portrait){
+  #leo-toggle{position:absolute;left:0;top:-45px;height:32px;margin:0}
+  #leo-panel{top:45%;transform:none;left:4%;width:92%;max-height:calc(55dvh - 185px);padding:12px 15px}
+  #leo-results{max-height:165px}
+  .leo-header strong{font-size:16px}
+  #leo-time{margin:2px 0 6px}
+  #leo-tag{z-index:0}
+}
+@media(max-height:520px) and (orientation:landscape){
+  #leo-toggle{margin:6px 0;display:flex}
+  #leo-panel{top:52px;transform:none;max-height:calc(100dvh - 160px)}
+}
+#leo-replay{color:var(--gold);margin-bottom:10px}

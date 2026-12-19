@@ -7,7 +7,8 @@
     "dev": "vite --host 127.0.0.1",
     "build": "vite build",
     "preview": "vite preview",
-    "portable": "npm run build && node scripts/portable.mjs"
+    "portable": "npm run build && node scripts/portable.mjs",
+    "satellites": "node scripts/satellites.mjs"
   },
   "keywords": [],
   "author": "",
@@ -16,6 +17,7 @@
   "dependencies": {
     "astronomy-engine": "^2.1.19",
     "lucide": "^1.94.0",
+    "satellite.js": "^6.0.2",
     "three": "^0.187.0"
   },
   "devDependencies": {

@@ -26,3 +26,14 @@
 `npm test` 校验位置、速度、自转、时间转换、月球朝向和星历边界。已安装 Chrome 的 macOS 机器可以执行 `node scripts/check.mjs test` 测试离线交互，或执行 `node scripts/check.mjs all` 在 /tmp 下保存不同视口截图。
 
 项目已经包含所需星历。需要重新提取时，从 [NASA NAIF](https://naif.jpl.nasa.gov/pub/naif/generic_kernels/spk/planets/de440s.bsp) 获取原始文件，然后执行 `node scripts/extract.mjs /path/to/de440s.bsp`。
+
+## 地球近地轨道图层
+
+进入地球特写，镜头距地心小于 32 个赤道半径时，页面才请求相对路径下的 `leo.bin`，随后启动独立的 SGP4 Web Worker。其他天体和全景不请求卫星目录或轨道脚本。离开近景、关闭图层或页面转入后台会终止线程，释放三维对象和已解压目录。当前会话保留压缩快照，返回时复用。离线 HTML 自带压缩快照和线程脚本，进入地球近景时才解码执行。
+
+- 点击地球信息旁的「卫星」打开目录。默认显示在役卫星，可筛选空间站、星链、中国卫星、失效卫星、火箭体和碎片。星链与中国卫星等分类会与在役卫星重叠。显示数量为当前筛选的目录记录数。
+- 搜索名称、国际编号或 NORAD 编号。选择列表中的目标开始跟随，也可以点击可见光点。拖动可中止跟随。地面轨迹显示在地球表面，轨道线由底栏「轨道」开关控制。
+- 目录筛选远地点不超过 2,000 km、近地点非负的目标，剔除状态目录已确认再入的记录。包含无法确认状态的目标。轨道来源为 [satellitedata.dev 的 GP 数据集](https://api.satellitedata.dev/v1/gp-current)，身份信息采用 [CelesTrak SATCAT](https://celestrak.org/satcat/) 的[镜像](https://github.com/astrion-tech/celestrak-mirror)。Orbital data from Space-Track.org, provided by USSPACECOM (18th Space Defense Squadron).
+- 用 satellite.js 将 OMM 平均轨道根数按模拟时刻传播至 TEME，经 GMST 转地固系，按地球姿态转入场景。点大小只用于辨认。卫星变轨和大气阻力会影响精度。模拟时间远离快照或单个历元超过 14 天时隐藏相应目标，可切换到快照时间。不可用于导航或避碰。
+- 快照超过 24 小时后，仅在地球近景下尝试在线更新，每次尝试间隔至少 6 小时。可用时通过浏览器 Cache Storage 存储新版。归属目录请求失败时沿用已有资料。网络不可用时保留本地快照。
+- 开发时可执行 `npm run satellites` 更新打包数据，再执行 `npm run portable`。运行 `node scripts/check-leo.mjs` 检查单文件版，或附加页面 URL 测试网页。运行 `node scripts/check-paths.mjs` 验证子目录部署。

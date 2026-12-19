@@ -1,3 +1,4 @@
+import {EarthLayer} from './leo.js'
 import {asset} from './assets.js'
 import * as T from 'three'
 import {bodies,byId} from './catalog.js'
@@ -43,6 +44,7 @@ export class Space {
     this.compute(Date.now())
     this.resize()
     this.reset(false)
+    this.leo=new EarthLayer(this)
     this.bind(canvas)
     window.addEventListener('resize',()=>this.resize())
   }
@@ -230,6 +232,7 @@ export class Space {
       const p=this.pose
       this.pose={pivot:this.pivot(p).clone(),dist:p.dist,center:[.5,.5],q:p.q.clone()}
     }
+    if(this.leo.running)this.leo.stop()
     this.mode=mode
     this.id=id
     if(mode!=='free') this.reset()
@@ -282,6 +285,7 @@ export class Space {
       if(before>0){this.zoom(Math.log(before/Math.max(1,pinch())));return}
       if(!dragged && Math.hypot(e.clientX-startX,e.clientY-startY)<4)return
       this.cancel()
+      if(this.leo.follow){this.leo.follow=false;this.leo.details()}
       dragged=true
       const p=this.pose,free=this.mode==='free',eye=this.eye(p)
       const s=free?.0026:-.005
@@ -292,6 +296,7 @@ export class Space {
     canvas.onpointerup=e=>{
       pts.delete(e.pointerId)
       if(dragged || this.travel)return
+      if(this.leo.pick(e.clientX,e.clientY))return
       const ray=new T.Raycaster()
       ray.setFromCamera({x:2*e.clientX/this.w-1,y:1-2*e.clientY/this.h},this.camera)
       const hits=ray.intersectObjects(this.scene.children.filter(x=>x.visible&&x.isMesh))
@@ -328,6 +333,7 @@ export class Space {
   draw(now,dt){
     this.transition(now)
     this.fly(dt)
+    this.leo.beforeCamera(now)
     const p=this.pose,cam=this.camera,eye=this.eye(p),w=this.w,h=this.h
     cam.quaternion.copy(p.q)
     cam.setViewOffset(w,h,(.5-p.center[0])*w,(.5-p.center[1])*h,w,h)
@@ -370,6 +376,7 @@ export class Space {
       if(x<4||x>w-4||y<54||y>h-76)continue
       labels.push({x,y,el,size,id:b.id})
     }
+    this.leo.update(now)
     this.place(labels)
     this.renderer.clear()
     this.renderer.render(this.sky,cam)
