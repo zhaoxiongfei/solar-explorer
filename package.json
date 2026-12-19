@@ -1,0 +1,25 @@
+{
+  "name": "sun",
+  "version": "1.0.0",
+  "description": "",
+  "scripts": {
+    "test": "node --test tests/*.test.js",
+    "dev": "vite --host 127.0.0.1",
+    "build": "vite build",
+    "preview": "vite preview",
+    "portable": "npm run build && node scripts/portable.mjs"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "module",
+  "dependencies": {
+    "astronomy-engine": "^2.1.19",
+    "lucide": "^1.94.0",
+    "three": "^0.187.0"
+  },
+  "devDependencies": {
+    "playwright": "^1.66.1",
+    "vite": "^8.4.4"
+  }
+}

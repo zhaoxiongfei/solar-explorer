@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
+  <meta name="theme-color" content="#06080e"/>
+  <title>太阳系漫游 · Solar Explorer</title>
+  <link rel="icon" href="./logo.svg"/>
+  <link rel="preload" href="./maps/8k_saturn.jpg" as="image" crossorigin="anonymous"/>
+  <link rel="stylesheet" href="./src/style.css"/>
+</head>
+<body data-mode="focus">
+  <canvas id="space" aria-label="太阳系三维视图，拖动旋转，滚轮缩放"></canvas>
+  <div id="shade"></div>
+  <div id="labels"></div>
+  <header>
+    <div class="brand"><img src="./logo.svg" alt=""><div>太阳系漫游<small>SOLAR EXPLORER</small></div></div>
+    <nav aria-label="观察模式">
+      <button data-mode="focus" class="active"><i data-icon="Focus"></i>天体特写</button>
+      <button data-mode="overview"><i data-icon="Orbit"></i>太阳系全景</button>
+      <button data-mode="free"><i data-icon="Navigation"></i>自由漫游</button>
+    </nav>
+    <div class="tools">
+      <button id="help" title="操作指南与数据来源" aria-label="操作指南与数据来源"><i data-icon="CircleQuestionMark"></i></button>
+      <button id="fullscreen" title="全屏" aria-label="全屏"><i data-icon="Maximize"></i></button>
+    </div>
+  </header>
+  <main id="card" aria-live="polite"></main>
+  <aside id="flight"></aside>
+  <div class="zoom">
+    <div><button id="closer" title="拉近" aria-label="拉近"><i data-icon="Plus"></i></button><button id="farther" title="拉远" aria-label="拉远"><i data-icon="Minus"></i></button></div>
+    <button id="reset" title="重置视角" aria-label="重置视角"><i data-icon="Scan"></i></button>
+  </div>
+  <section id="strip" aria-label="选择天体">
+    <button id="prev" title="上一个天体" aria-label="上一个天体"><i data-icon="ChevronLeft"></i></button>
+    <div id="bodies"></div>
+    <button id="next" title="下一个天体" aria-label="下一个天体"><i data-icon="ChevronRight"></i></button>
+  </section>
+  <footer>
+    <div class="clock">
+      <button id="live" title="回到当前时间"><i></i><span>实时</span></button>
+      <button id="date" title="设置模拟日期和时间（UTC）"><time></time><small>UTC</small></button>
+    </div>
+    <div class="player">
+      <button id="slower" title="降低时间倍率，可倒放" aria-label="降低时间倍率"><i data-icon="ChevronsLeft"></i></button>
+      <button id="pause" title="暂停" aria-label="暂停"><i data-icon="Pause"></i></button>
+      <button id="faster" title="提高时间倍率" aria-label="提高时间倍率"><i data-icon="ChevronsRight"></i></button>
+      <div class="line"></div>
+      <button id="speed" title="时间倍率" aria-expanded="false"><span>1×</span><i data-icon="ChevronDown"></i></button>
+      <button id="now" title="同步到现在" aria-label="同步到现在"><i data-icon="RotateCcw"></i></button>
+      <div id="rates" hidden></div>
+    </div>
+    <div class="layers">
+      <button id="tracks" aria-pressed="true">轨道<span></span></button>
+      <button id="names" aria-pressed="true">标签<span></span></button>
+    </div>
+  </footer>
+  <dialog>
+    <button id="close" aria-label="关闭"><i data-icon="X"></i></button>
+    <article></article>
+  </dialog>
+  <div id="loading"><img src="./logo.svg" alt=""><span>正在加载太阳系星历</span></div>
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>

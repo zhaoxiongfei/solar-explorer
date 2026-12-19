@@ -1,0 +1,241 @@
+import {asset} from './assets.js'
+import {createElement,Focus,Orbit,Navigation,CircleQuestionMark,Maximize,Minimize,Plus,Minus,Scan,
+  ChevronLeft,ChevronRight,ChevronsLeft,ChevronsRight,Pause,Play,ChevronDown,RotateCcw,X,ArrowUpRight,
+  Diameter,Sun,Rotate3D,MoveHorizontal} from 'lucide'
+import {bodies,byId} from './catalog.js'
+import {Ephemeris,AU,MIN,MAX} from './ephemeris.js'
+import {Space} from './space.js'
+
+const $=s=>document.querySelector(s)
+const icons={Focus,Orbit,Navigation,CircleQuestionMark,Maximize,Minimize,Plus,Minus,Scan,ChevronLeft,ChevronRight,
+  ChevronsLeft,ChevronsRight,Pause,Play,ChevronDown,RotateCcw,X,ArrowUpRight,Diameter,Sun,Rotate3D,MoveHorizontal}
+function renderIcons(){
+  document.querySelectorAll('[data-icon]').forEach(el=>el.replaceWith(createElement(icons[el.dataset.icon])))
+}
+renderIcons()
+const dialog=$('dialog'),card=$('#card')
+const num=(value,places=0)=>value.toLocaleString('en-US',{maximumFractionDigits:places,minimumFractionDigits:places})
+const clock={ms:Date.now(),rate:1,paused:false,live:true}
+let scene
+const duration=days=>days>=730?[num(days/365.25636,2),'年']:[num(days,2),'天']
+const spin=b=>Math.abs(b.spin)>2?[num(Math.abs(b.spin),2),'天']:[num(Math.abs(b.spin)*24,2),'小时']
+function distance(b){
+  const item=scene.items[b.id]
+  return b.id===301 ? [num(item.pos.distanceTo(scene.items[399].pos)),'km'] : [num(item.pos.length()/AU,3),'AU']
+}
+const format=([v,u])=>v+'<small>'+u+'</small>'
+function renderCard(b){
+  const stats=[
+    ['Diameter','赤道直径',[num(b.radius*2),'km']],
+    b.id===10?['Sun','表面温度',['5,772','K']]:['MoveHorizontal',b.id===301?'距地距离':'距日距离',distance(b)],
+    b.id===10?['Orbit','天体质量',[b.mass,'kg']]:['Orbit',b.id===301?'绕地周期':'公转周期',duration(b.days)],
+    ['Rotate3D','自转周期',spin(b)]
+  ]
+  card.innerHTML=`<div class="eyebrow">${b.order}<em></em>${b.kind}</div>
+    <h1>${b.name}<small>${b.key}</small></h1><p>${b.intro}</p>
+    <div class="stats">${stats.map(([ico,label,value])=>`<div><label><i data-icon="${ico}"></i>${label}</label><strong>${format(value)}</strong></div>`).join('')}</div>
+    <button id="details">天体详情<i data-icon="ArrowUpRight"></i></button>`
+  $('#details').onclick=()=>details(b)
+  renderIcons()
+}
+function show(html){
+  $('article').innerHTML=html
+  dialog.showModal()
+  dialog.scrollTop=0
+  scene.keys.clear()
+  rates(false)
+}
+function rows(pairs){
+  return '<dl>'+pairs.map(([name,value])=>'<div><dt>'+name+'</dt><dd>'+value+'</dd></div>').join('')+'</dl>'
+}
+function motion(b){
+  const item=scene.items[b.id],moon=b.id===301
+  const data=moon?[
+    ['距地心',num(item.pos.distanceTo(scene.items[399].pos))+' km'],
+    ['绕地速度',num(item.vel.distanceTo(scene.items[399].vel),3)+' km/s']
+  ]:[]
+  if(b.days)data.push(['距太阳中心',num(item.pos.length())+' km'],['日心速度',num(item.vel.length(),3)+' km/s'])
+  data.push(['赤道自转线速度',num(2*Math.PI*b.radius/(86400*Math.abs(b.spin)),3)+' km/s'])
+  return rows(data)
+}
+function details(b){
+  const fixed=[['天体类型',b.kind],['赤道半径',num(b.radius,1)+' km'],['质量',b.mass+' kg'],
+    ['恒星自转周期',spin(b).join(' ')+(b.spin<0?' · 逆行':'')]]
+  if(b.days)fixed.push([b.id===301?'绕地公转周期':'恒星公转周期',num(b.days,2)+' 天'])
+  show(`<h2>${b.name}<small>${b.key.toUpperCase()}</small></h2><p>${b.intro}${b.fact}</p>
+    ${rows(fixed)}<h3>当前模拟时刻</h3><section id="motion">${motion(b)}</section>
+    <p>${b.id===6?'土星自转采用系统 III 参考周期。':b.id===10?'太阳自转采用卡林顿参考周期。':b.id===8?'海王星采用 IAU 本初子午线模型的参考周期。':''}距离与速度随模拟时间更新。</p>`)
+}
+$('#help').onclick=()=>show(`<h2>漫游指南</h2>
+  <h3>观察与飞行</h3><p>拖动画面环绕观察，滚轮或双指捏合缩放。点击星球查看介绍，点击标签或底部天体切换目标。全景下可放大内行星区域。右侧取景框可恢复初始视角。</p>
+  <p>自由漫游时，拖动改变朝向，滚轮或右侧加减键前进后退。W / S 前后，A / D 左右，Q / E 下降上升，按住 Shift 加速。飞行速度随与最近天体的距离调整。</p>
+  <h3>控制时间</h3><p>默认与设备时钟同步，显示世界协调时 UTC。点击时间指定日期，空格暂停或继续。点击倍率可加速或倒放，按回转箭头恢复实时。方向键可切换天体。</p>
+  <h3>真实比例与数据来源</h3>
+  <p>所有天体的尺寸和位置共用千米尺度。1 AU 为 149,597,870.7 千米。发光点、文字标记和导航缩略图仅用于辨识。靠近天体时会隐去远处标签与局部轨道线。</p>
+  <p>位置和速度来自 <a href="https://ssd.jpl.nasa.gov/planets/eph_export.html" target="_blank" rel="noopener">NASA/JPL DE440s</a>，使用日心几何位置，未作光行时修正。火星和四颗巨行星采用各行星系统的质心。轨道线采样当前时刻前后各半个公转周期，月球轨迹以地球为中心。</p>
+  <p>尺寸参考 <a href="https://ssd.jpl.nasa.gov/planets/phys_par.html" target="_blank" rel="noopener">JPL 物理参数</a>。转轴和本初子午线使用 <a href="https://github.com/cosinekitty/astronomy" target="_blank" rel="noopener">Astronomy Engine</a> 的 IAU 模型。太阳和巨行星使用参考自转，不模拟不同纬度的风速。</p>
+  <p>表面和银河纹理由 <a href="https://www.solarsystemscope.com/textures/" target="_blank" rel="noopener">Solar System Scope</a> 提供，按 <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a> 使用，缩放并调整了着色。云层、风暴、星空和光晕为视觉示意，并非实时摄影。仅展示太阳、八大行星及月球。</p>`)
+$('#close').onclick=()=>dialog.close()
+dialog.onclick=e=>{const r=dialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dialog.close()}
+dialog.onclose=()=>{$('article').innerHTML=''}
+$('#fullscreen').onclick=async()=>{
+  if(!document.fullscreenEnabled) return show('<h2>全屏模式</h2><p>此浏览器不支持网页全屏，请使用浏览器的全屏功能。</p>')
+  if(document.fullscreenElement)await document.exitFullscreen()
+  else await document.documentElement.requestFullscreen()
+}
+document.onfullscreenchange=()=>{
+  $('#fullscreen').replaceChildren(createElement(document.fullscreenElement?Minimize:Maximize))
+  $('#fullscreen').ariaLabel=$('#fullscreen').title=document.fullscreenElement?'退出全屏':'全屏'
+}
+function select(id,clicked=false){
+  if(clicked && scene.id===id && scene.mode==='focus') return details(byId[id])
+  mode('focus',id)
+  if(clicked) details(byId[id])
+}
+function panel(){
+  const {mode,id}=scene
+  document.body.dataset.mode=mode
+  for(const el of document.querySelectorAll('nav button,.body')){
+    const active=el.dataset.mode===mode || (mode==='focus'&&Number(el.dataset.body)===id)
+    el.classList.toggle('active',active)
+    el.setAttribute('aria-pressed',String(active))
+  }
+  if(mode==='focus'){
+    renderCard(byId[id])
+    const bar=$('#bodies'),el=$('.body.active')
+    bar.scrollTo({left:el.offsetLeft+el.offsetWidth/2-bar.clientWidth/2,behavior:'smooth'})
+  }else{
+    $('#flight').innerHTML=mode==='free'?'<strong>自由漫游</strong>拖动转向 · 滚轮前进或后退 · WASD 移动':'<strong>太阳系全景</strong>真实比例 · 滚轮缩放 · 点击标签飞往天体'
+  }
+}
+function mode(m,id=scene.id){
+  scene.setMode(m,id)
+  panel()
+}
+for(const el of document.querySelectorAll('nav button'))el.onclick=()=>mode(el.dataset.mode)
+bodies.forEach((b,i)=>{
+  const button=document.createElement('button')
+  button.dataset.body=b.id
+  button.className='body'
+  button.style.setProperty('--d',[68,42,53,57,38,48,69,48,57,55][i]+'%')
+  button.innerHTML=`<span class="orb"><i style="background-image:url('${asset('thumbs/'+b.map+'.jpg')}')"></i></span>${b.name}`
+  button.onclick=()=>select(b.id)
+  $('#bodies').append(button)
+})
+const step=delta=>select(bodies[(bodies.indexOf(byId[scene.id])+delta+bodies.length)%bodies.length].id)
+$('#prev').onclick=()=>step(-1)
+$('#next').onclick=()=>step(1)
+$('#closer').onclick=()=>scene.zoom(-.28)
+$('#farther').onclick=()=>scene.zoom(.28)
+$('#reset').onclick=()=>scene.mode==='free'?mode('focus'):scene.reset()
+for(const [selector,prop] of [['#tracks','showTracks'],['#names','showNames']]){
+  $(selector).onclick=()=>{
+    scene[prop]=!scene[prop]
+    $(selector).setAttribute('aria-pressed',String(scene[prop]))
+  }
+}
+
+const speeds=[1,60,3600,86400,604800,2592000]
+const steps=[...speeds.map(n=>-n).reverse(),...speeds]
+const speedText=n=>(n<0?'−':'')+['1×','1 分 / 秒','1 时 / 秒','1 天 / 秒','7 天 / 秒','30 天 / 秒'][speeds.indexOf(Math.abs(n))]
+function rates(open){
+  $('#rates').hidden=!open
+  $('#speed').setAttribute('aria-expanded',String(open))
+}
+function sync(){
+  $('#live').classList.toggle('sim',!clock.live)
+  $('#live span').textContent=clock.live?'实时':clock.paused?'暂停':'模拟'
+  $('#pause').replaceChildren(createElement(clock.paused?Play:Pause))
+  $('#pause').ariaLabel=$('#pause').title=clock.paused?'继续':'暂停'
+  $('#speed span').textContent=speedText(clock.rate)
+  $('#slower').disabled=clock.rate===steps[0]
+  $('#faster').disabled=clock.rate===steps.at(-1)
+  for(const el of $('#rates').children)el.classList.toggle('active',Number(el.dataset.rate)===clock.rate)
+  rates(false)
+}
+function setRate(n){
+  if(!n)return
+  clock.live=clock.paused=false
+  clock.rate=n
+  sync()
+}
+for(const n of speeds)for(const rate of [-n,n]){
+  const btn=document.createElement('button')
+  btn.textContent=speedText(rate)
+  btn.dataset.rate=rate
+  btn.onclick=()=>setRate(rate)
+  $('#rates').append(btn)
+}
+$('#slower').onclick=()=>setRate(steps[steps.indexOf(clock.rate)-1])
+$('#faster').onclick=()=>setRate(steps[steps.indexOf(clock.rate)+1])
+$('#pause').onclick=()=>{
+  clock.live=false
+  clock.paused=!clock.paused
+  sync()
+}
+$('#live').onclick=$('#now').onclick=()=>{
+  Object.assign(clock,{ms:Date.now(),rate:1,live:true,paused:false})
+  sync()
+}
+$('#speed').onclick=()=>rates($('#rates').hidden)
+document.addEventListener('pointerdown',e=>{if(!e.target.closest('.player'))rates(false)})
+$('#date').onclick=()=>{
+  show(`<h2>设置模拟时间</h2><p>使用 UTC 时间，可选 1990 至 2060 年。</p>
+    <form><input aria-label="UTC 日期和时间" type="datetime-local" required step="1" min="1990-01-01T00:00" max="2060-12-31T23:59:59" value="${new Date(clock.ms).toISOString().slice(0,19)}">
+    <button>应用时间</button></form>`)
+  $('form').onsubmit=e=>{
+    e.preventDefault()
+    Object.assign(clock,{ms:Date.parse($('input').value+'Z'),live:false,rate:1,paused:true})
+    sync()
+    dialog.close()
+  }
+}
+window.addEventListener('keydown',e=>{
+  if(!scene||dialog.open||e.metaKey||e.ctrlKey||e.altKey)return
+  if(e.key==='Escape')rates(false)
+  if(e.code==='Space' && !e.repeat){e.preventDefault();$('#pause').click()}
+  if(e.key==='ArrowRight')step(1)
+  if(e.key==='ArrowLeft')step(-1)
+  if('wasdqe'.includes(e.key.toLowerCase())&&scene.mode!=='free')mode('free')
+  scene.keys.add(e.key.toLowerCase())
+})
+window.addEventListener('keyup',e=>scene?.keys.delete(e.key.toLowerCase()))
+let previous=performance.now(),lastUpdate=0
+function frame(now){
+  const delta=Math.max(0,now-previous)
+  previous=now
+  if(clock.live)clock.ms=Date.now()
+  else if(!clock.paused){
+    clock.ms+=delta*clock.rate
+    if(clock.ms>=MAX||clock.ms<=MIN){
+      clock.ms=Math.max(MIN,Math.min(MAX,clock.ms))
+      clock.paused=true
+      sync()
+    }
+  }
+  scene.compute(clock.ms)
+  scene.draw(now,Math.min(.05,delta/1000))
+  if(now-lastUpdate>120 || lastUpdate===0){
+    lastUpdate=now
+    $('time').textContent=new Date(clock.ms).toISOString().slice(0,19).replace('T','  ')
+    const b=byId[scene.id]
+    if(b.days && scene.mode==='focus'){
+      const target=$('.stats div:nth-child(2) strong'),val=format(distance(b))
+      if(target.innerHTML!==val) target.innerHTML=val
+    }
+    if($('#motion'))$('#motion').innerHTML=motion(b)
+  }
+  requestAnimationFrame(frame)
+}
+try{
+  const res=await fetch(asset('de440s.bin'))
+  if(!res.ok)throw Error('未能加载星历数据')
+  scene=new Space($('#space'),new Ephemeris(await res.arrayBuffer()),select)
+  panel()
+  sync()
+  frame(performance.now())
+  $('#loading').remove()
+}catch(error){
+  console.error(error)
+  $('#loading span').textContent='加载失败，请刷新页面并确认浏览器支持 WebGL 2。'
+}
