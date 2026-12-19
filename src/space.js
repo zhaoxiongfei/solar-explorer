@@ -1,4 +1,6 @@
 import {EarthLayer} from './leo.js'
+import {StationView} from './station.js'
+import {northUp} from './view-orientation.js'
 import {asset} from './assets.js'
 import * as T from 'three'
 import {bodies,byId} from './catalog.js'
@@ -45,6 +47,7 @@ export class Space {
     this.resize()
     this.reset(false)
     this.leo=new EarthLayer(this)
+    this.station=new StationView(this,canvas)
     this.bind(canvas)
     window.addEventListener('resize',()=>this.resize())
   }
@@ -157,6 +160,7 @@ export class Space {
     this.renderer.setSize(w,h,false)
     this.focal=h/(2*Math.tan(degToRad(this.camera.fov/2)))
     this.small=matchMedia('(max-width: 760px) and (orientation: portrait)').matches
+    this.station?.resize()
     if(this.pose && this.mode!=='free'){
       this.cancel()
       const zoom=this.pose.dist/this.ideal
@@ -192,6 +196,7 @@ export class Space {
     return facing(view,up,degToRad(sat?-20:-12))
   }
   reset(animated=true){
+    this.northAligned=false
     const pose={id:this.mode==='overview'?10:this.id,dist:this.distance(),q:this.preset(),center:this.center()}
     this.ideal=pose.dist
     if(this.mode==='focus') this.loadMap(this.items[this.id])
@@ -243,6 +248,8 @@ export class Space {
     this.travel=null
   }
   zoom(delta){
+    if(this.station.active)return this.station.zoom(delta)
+    if(delta<0&&this.mode==='focus'&&this.id===399)this.leo.requestZoomInspect()
     this.cancel()
     const p=this.pose
     if(this.mode==='free'){
@@ -250,6 +257,13 @@ export class Space {
     }else{
       p.dist=clamp(p.dist*Math.exp(delta),byId[p.id].radius*1.015,300*AU)
     }
+  }
+  alignNorth(){
+    if(this.station.active){this.station.northAligned=true;return}
+    this.transition(performance.now())
+    this.travel=null
+    this.northAligned=true
+    this.pose.q.copy(northUp(this.pose.q))
   }
   fly(dt){
     const p=this.pose
@@ -274,6 +288,7 @@ export class Space {
     canvas.onpointerdown=e=>{
       canvas.setPointerCapture(e.pointerId)
       pts.set(e.pointerId,{x:e.clientX,y:e.clientY})
+      if(this.station.active)return
       startX=e.clientX;startY=e.clientY;dragged=pts.size>1
     }
     canvas.onpointermove=e=>{
@@ -283,9 +298,11 @@ export class Space {
       const before=pts.size===2?pinch():0
       prev.x=e.clientX;prev.y=e.clientY
       if(before>0){this.zoom(Math.log(before/Math.max(1,pinch())));return}
+      if(this.station.active)return
       if(!dragged && Math.hypot(e.clientX-startX,e.clientY-startY)<4)return
       this.cancel()
       if(this.leo.follow){this.leo.follow=false;this.leo.details()}
+      this.northAligned=false
       dragged=true
       const p=this.pose,free=this.mode==='free',eye=this.eye(p)
       const s=free?.0026:-.005
@@ -294,6 +311,7 @@ export class Space {
     }
     canvas.onpointercancel=e=>pts.delete(e.pointerId)
     canvas.onpointerup=e=>{
+      if(this.station.active){pts.delete(e.pointerId);return}
       pts.delete(e.pointerId)
       if(dragged || this.travel)return
       if(this.leo.pick(e.clientX,e.clientY))return
@@ -331,10 +349,19 @@ export class Space {
     item.line.position.copy(origin).sub(eye)
   }
   draw(now,dt){
-    this.transition(now)
-    this.fly(dt)
-    this.leo.beforeCamera(now)
-    const p=this.pose,cam=this.camera,eye=this.eye(p),w=this.w,h=this.h
+    const stationActive=this.station.active
+    if(stationActive)this.leo.update(now)
+    if(!stationActive){
+      this.transition(now)
+      this.fly(dt)
+      this.leo.beforeCamera(now)
+      if(this.northAligned)this.pose.q.copy(northUp(this.pose.q))
+    }
+    const stationPose=stationActive?this.station.prepare(dt):null
+    const p=stationPose||this.pose,cam=this.camera,eye=this.eye(p),w=this.w,h=this.h
+    cam.fov=stationPose?this.station.camera.fov:24
+    cam.near=stationPose?this.station.camera.near:.01
+    cam.far=1e12
     cam.quaternion.copy(p.q)
     cam.setViewOffset(w,h,(.5-p.center[0])*w,(.5-p.center[1])*h,w,h)
     cam.updateMatrixWorld()
@@ -371,17 +398,19 @@ export class Space {
       this.track(item,eye)
       const ndc=mesh.position.clone().project(cam)
       el.hidden=true
-      if(!this.showNames || ndc.z>=1 || ndc.z<0 || size>18 || (this.mode==='focus'&&p.dist<byId[this.id].radius*45) || this.travel)continue
+      if(stationActive || !this.showNames || ndc.z>=1 || ndc.z<0 || size>18 || (this.mode==='focus'&&p.dist<byId[this.id].radius*45) || this.travel)continue
       const x=(ndc.x+1)*w/2,y=(1-ndc.y)*h/2
       if(x<4||x>w-4||y<54||y>h-76)continue
       labels.push({x,y,el,size,id:b.id})
     }
-    this.leo.update(now)
+    if(!stationActive)this.leo.update(now)
+    else if(this.leo.group)this.leo.group.visible=false
     this.place(labels)
     this.renderer.clear()
     this.renderer.render(this.sky,cam)
     this.renderer.clearDepth()
     this.renderer.render(this.scene,cam)
+    if(stationActive)this.station.draw()
   }
   place(labels){
     const used=[]

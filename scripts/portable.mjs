@@ -1,10 +1,11 @@
 import {readFileSync,writeFileSync,readdirSync} from 'node:fs'
 const read=path=>readFileSync('dist/'+path,'utf8')
 const encode=path=>{
-  const mime={svg:'image/svg+xml',jpg:'image/jpeg',png:'image/png',bin:'application/octet-stream'}[path.split('.').pop()]
+  const mime={svg:'image/svg+xml',jpg:'image/jpeg',png:'image/png',bin:'application/octet-stream',glb:'model/gltf-binary'}[path.split('.').pop()]
   return 'data:'+mime+';base64,'+readFileSync('dist/'+path).toString('base64')
 }
 const files={'de440s.bin':encode('de440s.bin')}
+files['models/tiangong.glb']=encode('models/tiangong.glb')
 for(const dir of ['maps','thumbs']){
   for(const name of readdirSync('dist/'+dir)){
     if(!name.startsWith('.'))files[dir+'/'+name]=encode(dir+'/'+name)

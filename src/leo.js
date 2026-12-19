@@ -65,11 +65,21 @@ export class EarthLayer {
     this.alt=''
     this.panel=$('#leo-panel')
     this.tag=$('#leo-tag')
-    this.tag.onclick=()=>this.open()
+    this.tag.onclick=()=>this.selected?.id===48274?this.onInspect?.():this.open()
+    this.stationTag=document.createElement('button')
+    this.stationTag.id='tiangong-tag'
+    this.stationTag.hidden=true
+    this.stationTag.setAttribute('aria-label','查看天宫空间站 3D 造型')
+    this.stationTag.innerHTML='<span>天宫空间站</span><small>查看 3D ↗</small>'
+    document.body.append(this.stationTag)
+    this.stationTag.onclick=()=>{
+      const item=this.filtered?.find(s=>s.id===48274)
+      if(item)this.choose(item,false)
+    }
     this.lastRefresh=0
     document.addEventListener('visibilitychange',()=>{if(document.hidden)this.stop()})
     window.addEventListener('keydown',e=>{
-      if(e.key==='Escape'&&!$('dialog').open&&!this.panel.hidden)this.close()
+      if(e.key==='Escape'&&!this.scene.station?.active&&!$('dialog').open&&!this.panel.hidden)this.close()
     })
   }
   beforeCamera(now){
@@ -82,6 +92,7 @@ export class EarthLayer {
     p.q.slerp(change.multiply(p.q),Math.min(1,(now-this.followStart)/600))
   }
   update(now){
+    this.stationTag.hidden=true
     const s=this.scene,earth=s.items[399]
     const near=s.mode==='focus'&&s.id===399&&!s.travel&&!document.hidden&&s.pose.dist<earth.b.radius*32
     if(!near){
@@ -132,6 +143,31 @@ export class EarthLayer {
       }
     }
     this.group.position.copy(earth.mesh.position)
+    this.stationTarget(now,dt)
+  }
+  requestZoomInspect(){this.zoomUntil=performance.now()+1200}
+  stationTarget(now,dt){
+    const s=this.scene
+    if(s.station.active||!this.frame||this.outOfRange||!s.showNames)return
+    const index=this.filtered.findIndex(item=>item.id===48274)
+    if(index<0)return
+    const local=this.at(index,dt)
+    if(local.lengthSq()<36000000)return
+    const world=local.applyQuaternion(this.group.quaternion).add(this.group.position)
+    const ndc=world.clone().project(s.camera)
+    if(ndc.z<=0||ndc.z>=1||!this.visible(world))return
+    const x=(ndc.x+1)*s.w/2,y=(1-ndc.y)*s.h/2
+    if(x<16||x>s.w-16||y<100||y>s.h-160)return
+    this.stationTag.hidden=this.selected?.id===48274
+    this.stationTag.style.transform=`translate(${x}px,${y}px)`
+    // Only enter during an intentional zoom near the visible target. Ordinary
+    // Earth browsing, hidden-side targets and expired states never trigger it.
+    const [cx,cy]=s.pose.center
+    if(now<this.zoomUntil&&world.length()<2000&&Math.hypot(x-cx*s.w,y-cy*s.h)<80){
+      this.zoomUntil=0
+      if(this.selected?.id===48274)this.onInspect?.()
+      else this.choose(this.filtered[index],false)
+    }
   }
   at(k,dt){
     return v3().fromArray(this.frame.positions,k*3).addScaledVector(v3().fromArray(this.frame.velocities,k*3),dt)
@@ -224,6 +260,8 @@ export class EarthLayer {
     this.text()
   }
   stop(){
+    this.stationTag.hidden=true
+    this.zoomUntil=0
     if(!this.running)return
     if(this.workerBlob)URL.revokeObjectURL(this.workerBlob)
     this.controller?.abort()
@@ -312,6 +350,7 @@ export class EarthLayer {
     this.dirty=true
     this.version++
     this.open()
+    if(item.id===48274)this.onInspect?.()
   }
   open(){
     if(!this.enabled||this.failure){
@@ -384,6 +423,13 @@ export class EarthLayer {
     $('#leo-content').innerHTML=`<button id="leo-back">‹  返回列表</button>
       <h3></h3><div id="leo-kind"></div><div id="leo-actions"><button id="leo-follow"></button><button id="leo-ground">地面轨迹</button></div>
       <div id="leo-live">正在计算…</div><dl id="leo-fields"></dl>`
+    if(s.id===48274){
+      const inspect=document.createElement('button')
+      inspect.id='leo-inspect'
+      inspect.textContent='查看空间站 3D 造型'
+      inspect.onclick=()=>this.onInspect?.()
+      $('#leo-actions').after(inspect)
+    }
     $('#leo-back').onclick=()=>{this.clearChoice();this.list()}
     $('#leo-content h3').textContent=name(s)
     $('#leo-kind').textContent=types[s.type]+' · NORAD '+s.id+' · '+(countries[s.owner]||s.owner||'归属未知')

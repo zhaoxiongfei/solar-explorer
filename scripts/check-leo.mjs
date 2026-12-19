@@ -28,6 +28,8 @@ try {
   await shot('list')
   await page.fill('#leo-search','天和')
   await page.click('#leo-results button:first-child')
+  await page.waitForSelector('#space[data-station="ready"]')
+  await page.click('#station-return')
   await page.waitForFunction(()=>document.querySelector('#leo-live')?.textContent.includes('km/s'))
   await page.click('#leo-ground')
   await page.waitForTimeout(700)

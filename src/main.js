@@ -1,14 +1,14 @@
 import {asset} from './assets.js'
 import {createElement,Focus,Orbit,Navigation,CircleQuestionMark,Maximize,Minimize,Plus,Minus,Scan,
   ChevronLeft,ChevronRight,ChevronsLeft,ChevronsRight,Pause,Play,ChevronDown,RotateCcw,X,ArrowUpRight,
-  Diameter,Sun,Rotate3D,MoveHorizontal,Satellite} from 'lucide'
+  Diameter,Sun,Rotate3D,MoveHorizontal,Satellite,ArrowUp} from 'lucide'
 import {bodies,byId} from './catalog.js'
 import {Ephemeris,AU,MIN,MAX} from './ephemeris.js'
 import {Space} from './space.js'
 
 const $=s=>document.querySelector(s)
 const icons={Focus,Orbit,Navigation,CircleQuestionMark,Maximize,Minimize,Plus,Minus,Scan,ChevronLeft,ChevronRight,
-  ChevronsLeft,ChevronsRight,Pause,Play,ChevronDown,RotateCcw,X,ArrowUpRight,Diameter,Sun,Rotate3D,MoveHorizontal,Satellite}
+  ChevronsLeft,ChevronsRight,Pause,Play,ChevronDown,RotateCcw,X,ArrowUpRight,Diameter,Sun,Rotate3D,MoveHorizontal,Satellite,ArrowUp}
 function renderIcons(){
   document.querySelectorAll('[data-icon]').forEach(el=>el.replaceWith(createElement(icons[el.dataset.icon])))
 }
@@ -72,6 +72,7 @@ $('#help').onclick=()=>show(`<h2>漫游指南</h2>
   <p>自由漫游时，拖动改变朝向，滚轮或右侧加减键前进后退。W / S 前后，A / D 左右，Q / E 下降上升，按住 Shift 加速。飞行速度随与最近天体的距离调整。</p>
   <h3>近地轨道</h3><p>地球特写会自动显示在役卫星。点卫星按钮可搜索编号、切换到其他类别或关闭图层。点光点查看信息，选择列表中的目标自动跟随，拖动可退出跟随。金色轨道显示一次绕行，绿色地面轨迹对应地表经过的位置。</p>
   <p>数据由 <a href="https://api.satellitedata.dev/v1/gp-current" target="_blank" rel="noopener">satellitedata.dev</a> 汇总，状态和归属来自 <a href="https://celestrak.org/satcat/" target="_blank" rel="noopener">CelesTrak</a>。轨道以远地点不超过 2,000 km 筛选。卫星点为定位标记，位置采用 SGP4 估算，超出每组轨道历元前后 14 天或计算失败时隐藏。目标数按目录统计，包含地球背面和暂无有效位置的目标。</p>
+  <p>选择“中国空间站 · 天和”可在当前画面查看天宫的三维造型，拖拽旋转、滚轮或双指缩放，点击“返回地球轨道”或按 Esc 返回。造型为 Space Radar 基于公开资料重建的简化模型，按 MIT 许可使用，不代表当前对接构型或真实姿态。</p>
   <p>Orbital data from Space-Track.org, provided by USSPACECOM (18th Space Defense Squadron).</p>
   <h3>控制时间</h3><p>默认与设备时钟同步，显示世界协调时 UTC。点击时间指定日期，空格暂停或继续。点击倍率可加速或倒放，按回转箭头恢复实时。方向键可切换天体。</p>
   <h3>真实比例与数据来源</h3>
@@ -80,6 +81,7 @@ $('#help').onclick=()=>show(`<h2>漫游指南</h2>
   <p>尺寸参考 <a href="https://ssd.jpl.nasa.gov/planets/phys_par.html" target="_blank" rel="noopener">JPL 物理参数</a>。转轴和本初子午线使用 <a href="https://github.com/cosinekitty/astronomy" target="_blank" rel="noopener">Astronomy Engine</a> 的 IAU 模型。太阳和巨行星使用参考自转，不模拟不同纬度的风速。</p>
   <p>表面和银河纹理由 <a href="https://www.solarsystemscope.com/textures/" target="_blank" rel="noopener">Solar System Scope</a> 提供，按 <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a> 使用，缩放并调整了着色。云层、风暴、星空和光晕为视觉示意，并非实时摄影。</p>`)
 $('#close').onclick=()=>dialog.close()
+$('#north-up').onclick=()=>scene?.alignNorth()
 dialog.onclick=e=>{const r=dialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dialog.close()}
 dialog.onclose=()=>{$('article').innerHTML=''}
 $('#fullscreen').onclick=async()=>{
@@ -92,6 +94,7 @@ document.onfullscreenchange=()=>{
   $('#fullscreen').ariaLabel=$('#fullscreen').title=document.fullscreenElement?'退出全屏':'全屏'
 }
 function select(id,clicked=false){
+  if(scene.station.active)closeStation()
   if(clicked && scene.id===id && scene.mode==='focus') return details(byId[id])
   mode('focus',id)
   if(clicked) details(byId[id])
@@ -113,8 +116,55 @@ function panel(){
   }
 }
 function mode(m,id=scene.id){
+  if(scene.station.active)closeStation()
   scene.setMode(m,id)
   panel()
+}
+function openStation(){
+  if(scene.station.active)return
+  scene.leo.zoomUntil=0
+  scene.leo.stationTag.hidden=true
+  scene.leo.follow=false
+  document.body.dataset.station='true'
+  $('#leo-panel').hidden=true
+  $('#leo-tag').hidden=true
+  for(const label of document.querySelectorAll('.label'))label.hidden=true
+  card.hidden=false
+  card.innerHTML=`<div class="eyebrow">近地轨道<em></em>中国空间站</div>
+    <h1>天宫<small>TIANGONG</small></h1>
+    <p>天和核心舱、问天与梦天实验舱，组成我们在轨道上的太空家园。</p>
+    <div class="station-modules"><span>天和<small>核心舱</small></span><span>问天<small>实验舱</small></span><span>梦天<small>实验舱</small></span></div>
+    <div id="station-status" role="status" aria-live="polite"></div>
+    <div class="station-actions"><button id="station-return">‹ 返回地球轨道</button><button id="station-rotate" aria-pressed="false" disabled>自动旋转</button><button id="station-retry" hidden>重试加载</button></div>
+    <p class="station-credit">SGP4 轨道估算 · 米/千米真实比例 · LVLH 姿态近似，非实测姿态；太阳翼为静态构型。<a href="https://models.spaceradar.ai/tiangong/" target="_blank" rel="noopener">Space Radar</a> · MIT License</p>`
+  $('#station-return').onclick=closeStation
+  $('#station-rotate').onclick=()=>scene.station.rotate(!scene.station.controls.autoRotate)
+  $('#station-retry').onclick=()=>scene.station.open()
+  scene.station.onStatus=(message,error=false)=>{
+    if(!$('#station-status'))return
+    $('#station-status').textContent=message
+    $('#station-retry').hidden=!error
+    $('#station-rotate').disabled=$('#space').dataset.station!=='ready'
+  }
+  scene.station.onRotate=value=>{
+    if(!$('#station-rotate'))return
+    $('#station-rotate').ariaPressed=String(value)
+    $('#station-rotate').textContent=value?'停止环绕':'环绕观察'
+  }
+  scene.station.open()
+}
+function closeStation(){
+  scene.leo.zoomUntil=0
+  scene.station.close()
+  delete document.body.dataset.station
+  panel()
+  if(scene.leo.running){
+    scene.leo.trigger=$('#leo-toggle')
+    scene.leo.trigger.hidden=false
+    scene.leo.trigger.onclick=()=>scene.leo.open()
+    scene.leo.text()
+    if(scene.leo.selected)scene.leo.open()
+  }
 }
 for(const el of document.querySelectorAll('nav button'))el.onclick=()=>mode(el.dataset.mode)
 bodies.forEach((b,i)=>{
@@ -131,7 +181,7 @@ $('#prev').onclick=()=>step(-1)
 $('#next').onclick=()=>step(1)
 $('#closer').onclick=()=>scene.zoom(-.28)
 $('#farther').onclick=()=>scene.zoom(.28)
-$('#reset').onclick=()=>scene.mode==='free'?mode('focus'):scene.reset()
+$('#reset').onclick=()=>scene.station.active?scene.station.reset():scene.mode==='free'?mode('focus'):scene.reset()
 for(const [selector,prop] of [['#tracks','showTracks'],['#names','showNames']]){
   $(selector).onclick=()=>{
     scene[prop]=!scene[prop]
@@ -198,6 +248,14 @@ $('#date').onclick=()=>{
 }
 window.addEventListener('keydown',e=>{
   if(e.target.matches("input,select")||!scene||dialog.open||e.metaKey||e.ctrlKey||e.altKey)return
+  if(scene.station.active){
+    e.stopImmediatePropagation()
+    if(e.key==='Escape')closeStation()
+    if(e.key==='r'||e.key==='R')scene.station.reset()
+    if(e.key==='+'||e.key==='=')scene.station.zoom(-.28)
+    if(e.key==='-')scene.station.zoom(.28)
+    return
+  }
   if(e.key==='Escape')rates(false)
   if(e.code==='Space' && !e.repeat){e.preventDefault();$('#pause').click()}
   if(e.key==='ArrowRight')step(1)
@@ -225,7 +283,7 @@ function frame(now){
     lastUpdate=now
     $('time').textContent=new Date(clock.ms).toISOString().slice(0,19).replace('T','  ')
     const b=byId[scene.id]
-    if(b.days && scene.mode==='focus'){
+    if(b.days && scene.mode==='focus'&&!scene.station.active){
       const target=$('.stats div:nth-child(2) strong'),val=format(distance(b))
       if(target.innerHTML!==val) target.innerHTML=val
     }
@@ -237,6 +295,7 @@ try{
   const res=await fetch(asset('de440s.bin'))
   if(!res.ok)throw Error('未能加载星历数据')
   scene=new Space($('#space'),new Ephemeris(await res.arrayBuffer()),select)
+  scene.leo.onInspect=openStation
   scene.leo.onSnapshot=ms=>{
     Object.assign(clock,{ms,live:false,rate:1,paused:true})
     sync()

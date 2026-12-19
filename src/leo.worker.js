@@ -95,7 +95,7 @@ function frame({ms,indices,selected,version}){
     positions[k*3]=p.x; positions[k*3+1]=p.y; positions[k*3+2]=p.z
     velocities[k*3]=v.x; velocities[k*3+1]=v.y; velocities[k*3+2]=v.z
     if(i===selected){
-      detail={...eciToGeodetic(p,gmst),speed:Math.hypot(v.x,v.y,v.z)}
+      detail={...eciToGeodetic(p,gmst),speed:Math.hypot(v.x,v.y,v.z),omm:elements(data.rows[i])}
       if(selection!==i||lastOrbit==null||Math.abs(ms-lastOrbit)>60000){
         paths=orbit(i,ms,gmst)
         lastOrbit=ms
